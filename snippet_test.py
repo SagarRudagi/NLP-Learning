@@ -1,17 +1,26 @@
-import torch
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
 
-print([torch.tensor(1.2), torch.tensor(3.4)])
+text = None
 
-final_rows = []
+with open("test.txt", "r") as f:
+    text = f.read()
 
-for i in range(2):
-    ls = list()
-    for j in range(2):
-        ls.extend([torch.tensor(i), torch.tensor(j)])
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1200,      # characters per chunk (roughly 100-130 tokens)
+    chunk_overlap=200,    # tail of each chunk repeated into the next
+    separators=["\n\n", "\n", ". ", " "],  # split on structure first
+)
+chunks = splitter.create_documents([text])
 
-    final_rows.append(torch.stack(ls))
+store = Chroma.from_documents(chunks, embedding=OpenAIEmbeddings())
 
-print(final_rows)
-final = torch.stack(final_rows, dim=0)
+retriever = store.as_retriever(search_kwargs={"k": 3})
 
-print(final)
+query = "What is Ethical AI?"
+results = retriever.invoke(query)
+
+for r in results:
+    print(r.page_content)
+# print(results)
