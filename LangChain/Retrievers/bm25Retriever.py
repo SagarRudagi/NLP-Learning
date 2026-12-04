@@ -14,7 +14,7 @@ as a first-pass retriever or combine it with dense retrieval for better recall.
 """
 
 from langchain_community.retrievers import BM25Retriever
-from langchain.schema import Document
+from langchain_core.documents import Document
 
 # Sample corpus
 # BM25 works best with text where exact keyword matching matters.

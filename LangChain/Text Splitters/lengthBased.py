@@ -6,7 +6,7 @@ using character count, which makes it easy to control chunk size and keep each
 segment readable and consistent.
 """
 
-from langchain.text_splitter import CharacterTextSplitter
+from langchain_text_splitters import CharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader
 
 # Basic text splitting example.

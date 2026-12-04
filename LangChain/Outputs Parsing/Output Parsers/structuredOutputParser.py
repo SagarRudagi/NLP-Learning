@@ -9,7 +9,7 @@ from langchain_openai import ChatOpenAI
 from dotenv import load_dotenv
 from langchain_core.prompts import PromptTemplate
 # ATTENTION: StructuredOutputParser and ResponseSchema come from langchain.output_parsers, not langchain_core.output_parsers.
-from langchain.output_parsers import StructuredOutputParser, ResponseSchema
+from langchain_classic.output_parsers import StructuredOutputParser, ResponseSchema
 
 # Load environment variables such as API keys from a .env file.
 load_dotenv()

@@ -20,12 +20,21 @@ prompt2 = PromptTemplate(
     input_variables=['text']
 )
 
-model = ChatOpenAI(model="gpt-4o-mini")
+model1 = ChatOpenAI(model="gpt-4o-mini", temperature=0.7)
+
+model2 = ChatOpenAI(model="gpt-4o", temperature=0.5)
+
 
 parser = StrOutputParser()
 
-chain = prompt1 | model | parser | prompt2 | model | parser
+chain = prompt1 | model1 | parser | prompt2 | model2 | parser
 
-result = chain.invoke({'topic': 'Unemployment in India'})
+config = {
+    'run_name': 'sequential_chain_run', # Instead of default name "Runnable Sequence", we can modify it to a custom name
+    'tags': ['llm app', 'report generation', 'summarization'],
+    'metadata': {'model1': 'gpt-4o-mini', 'model1_temp': 0.7, 'model2': 'gpt-4o', 'model2_temp': 0.5, 'parser': 'StrOutputParser'}
+}
+
+result = chain.invoke({'topic': 'Unemployment in India'}, config=config)
 
 print(result)

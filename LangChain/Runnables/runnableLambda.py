@@ -8,7 +8,7 @@ The final output contains both the joke and its word count.
 from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
-from langchain.schema.runnable import RunnableSequence, RunnableParallel, RunnablePassthrough, RunnableLambda
+from langchain_core.runnables import RunnableSequence, RunnableParallel, RunnablePassthrough, RunnableLambda
 from dotenv import load_dotenv
 
 # Load environment variables such as API keys from a .env file.

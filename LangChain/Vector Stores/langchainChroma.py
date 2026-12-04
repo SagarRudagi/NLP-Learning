@@ -7,7 +7,7 @@ an existing record, deleting a record, and fetching stored content for review.
 
 from langchain_openai import OpenAIEmbeddings
 from langchain_chroma import Chroma
-from langchain.schema import Document
+from langchain_core.documents import Document
 from dotenv import load_dotenv
 
 # Load environment variables such as API keys from a .env file.

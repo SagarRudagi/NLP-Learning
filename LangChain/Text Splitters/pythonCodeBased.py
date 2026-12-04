@@ -6,7 +6,7 @@ uses Python-specific boundaries such as class and function definitions instead o
 cutting the code arbitrarily.
 """
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter, Language
+from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
 
 # Sample Python code that we want to split into meaningful logical chunks.
 text = """

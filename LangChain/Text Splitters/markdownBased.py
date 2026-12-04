@@ -6,7 +6,7 @@ language-aware, so it respects Markdown structures rather than breaking content
 arbitrarily at character limits.
 """
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter, Language
+from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
 
 # Markdown content that we want to split into manageable chunks for LLM processing.
 text = """

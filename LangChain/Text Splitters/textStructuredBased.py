@@ -6,7 +6,7 @@ before reaching the chunk-size limit. This helps preserve meaning and readabilit
 when splitting long documents for LLM input.
 """
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader
 
 # Basic text splitting example.

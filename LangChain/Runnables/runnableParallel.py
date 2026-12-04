@@ -8,7 +8,7 @@ The result is returned as a dictionary with separate keys for each branch.
 from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
-from langchain.schema.runnable import RunnableSequence, RunnableParallel
+from langchain_core.runnables import RunnableSequence, RunnableParallel
 from dotenv import load_dotenv
 
 # Load environment variables such as API keys from a .env file.

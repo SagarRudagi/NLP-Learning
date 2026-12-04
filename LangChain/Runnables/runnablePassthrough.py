@@ -8,7 +8,7 @@ The final result is a dictionary containing both the joke and its explanation.
 from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
-from langchain.schema.runnable import RunnableSequence, RunnableParallel, RunnablePassthrough
+from langchain_core.runnables import RunnableSequence, RunnableParallel, RunnablePassthrough
 from dotenv import load_dotenv
 
 # Load environment variables such as API keys from a .env file.
