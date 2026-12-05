@@ -1,3 +1,9 @@
+"""RAG example with one root trace for the whole lifecycle.
+
+This version groups setup + retrieval + answer generation under a single
+`pdf_rag_full_run` parent, making end-to-end debugging easier in LangSmith.
+"""
+
 # pip install -U langchain langchain-openai langchain-community faiss-cpu pypdf python-dotenv langsmith
 
 import os
@@ -6,18 +12,20 @@ from dotenv import load_dotenv
 from langsmith import traceable
 
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
 
+os.environ["LANGCHAIN_PROJECT"] = "RAG Chatbot"
 load_dotenv()
 
 PDF_PATH = "islr.pdf"  # <- change to your file
 
-# ----------------- helpers (not traced individually) -----------------
+# ----------------- helpers -----------------
+# These are traced so you can inspect each preprocessing step if needed.
 @traceable(name="load_pdf")
 def load_pdf(path: str):
     loader = PyPDFLoader(path)
@@ -38,7 +46,7 @@ def build_vectorstore(splits):
 # ----------------- parent setup function (traced) -----------------
 @traceable(name="setup_pipeline", tags=["setup"])
 def setup_pipeline(pdf_path: str, chunk_size=1000, chunk_overlap=150):
-    # ✅ These three steps are “clubbed” under this parent function
+    # This parent span nests: load -> split -> embed/index.
     docs = load_pdf(pdf_path)
     splits = split_documents(docs, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     vs = build_vectorstore(splits)
@@ -53,12 +61,13 @@ prompt = ChatPromptTemplate.from_messages([
 ])
 
 def format_docs(docs):
+    # Flatten retrieved chunks before injecting them into the prompt template.
     return "\n\n".join(d.page_content for d in docs)
 
 # ----------------- one top-level (root) run -----------------
 @traceable(name="pdf_rag_full_run")
 def setup_pipeline_and_query(pdf_path: str, question: str):
-    # Parent setup run (child of root)
+    # Build/rebuild index for current source file before querying.
     vectorstore = setup_pipeline(pdf_path, chunk_size=1000, chunk_overlap=150)
 
     retriever = vectorstore.as_retriever(search_type="similarity", search_kwargs={"k": 4})
@@ -70,7 +79,7 @@ def setup_pipeline_and_query(pdf_path: str, question: str):
 
     chain = parallel | prompt | llm | StrOutputParser()
 
-    # This LangChain run stays under the same root (since we're inside this traced function)
+    # Keeps LangChain child run grouped inside `pdf_rag_full_run`.
     lc_config = {"run_name": "pdf_rag_query"}
     return chain.invoke(question, config=lc_config)
 

@@ -1,3 +1,9 @@
+"""Parallel LangGraph essay evaluation workflow.
+
+The graph scores one essay across language, analysis, and clarity in parallel,
+then merges those results into overall feedback and an average score.
+"""
+
 # pip install -U langgraph langchain-openai pydantic python-dotenv langsmith
 
 import operator
@@ -16,6 +22,7 @@ model = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
 # ---------- Structured schema & model ----------
 class EvaluationSchema(BaseModel):
+    # Enforces predictable output shape from the LLM.
     feedback: str = Field(description="Detailed feedback for the essay")
     score: int = Field(description="Score out of 10", ge=0, le=10)
 
@@ -48,12 +55,14 @@ class UPSCState(TypedDict, total=False):
     analysis_feedback: str
     clarity_feedback: str
     overall_feedback: str
-    individual_scores: Annotated[List[int], operator.add]  # merges parallel lists
+    # `operator.add` tells LangGraph how to merge lists from parallel branches.
+    individual_scores: Annotated[List[int], operator.add]
     avg_score: float
 
 # ---------- Traced node functions ----------
 @traceable(name="evaluate_language_fn", tags=["dimension:language"], metadata={"dimension": "language"})
 def evaluate_language(state: UPSCState):
+    # Node returns dimension-specific feedback and one score.
     prompt = (
         "Evaluate the language quality of the following essay and provide feedback "
         "and assign a score out of 10.\n\n" + state["essay"]
@@ -89,6 +98,7 @@ def final_evaluation(state: UPSCState):
     )
     overall = model.invoke(prompt).content
     scores = state.get("individual_scores", []) or []
+    # Average is computed after parallel branch scores have been merged.
     avg = (sum(scores) / len(scores)) if scores else 0.0
     return {"overall_feedback": overall, "avg_score": avg}
 
@@ -100,7 +110,7 @@ graph.add_node("evaluate_analysis", evaluate_analysis)
 graph.add_node("evaluate_thought", evaluate_thought)
 graph.add_node("final_evaluation", final_evaluation)
 
-# Fan-out → join
+# Fan-out from START to three evaluators, then join at final_evaluation.
 graph.add_edge(START, "evaluate_language")
 graph.add_edge(START, "evaluate_analysis")
 graph.add_edge(START, "evaluate_thought")

@@ -1,3 +1,9 @@
+"""RAG example with LangSmith instrumentation.
+
+Compared to v1, this version wraps setup operations in `@traceable` functions so
+you can inspect PDF loading, chunking, and vector index creation as separate spans.
+"""
+
 # pip install -U langchain langchain-openai langchain-community faiss-cpu pypdf python-dotenv langsmith
 
 import os
@@ -6,23 +12,26 @@ from dotenv import load_dotenv
 from langsmith import traceable  # <-- key import
 
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
 
-# --- LangSmith env (make sure these are set) ---
+# --- LangSmith env (set in .env or shell before running) ---
 # LANGCHAIN_TRACING_V2=true
 # LANGCHAIN_API_KEY=...
 # LANGCHAIN_PROJECT=pdf_rag_demo
+
+os.environ["LANGCHAIN_PROJECT"] = "RAG Chatbot"
 
 load_dotenv()
 
 PDF_PATH = "islr.pdf"  # change to your file
 
 # ---------- traced setup steps ----------
+# Each function becomes a visible LangSmith run/span.
 @traceable(name="load_pdf")
 def load_pdf(path: str):
     loader = PyPDFLoader(path)
@@ -45,6 +54,7 @@ def build_vectorstore(splits):
 # You can also trace a “setup” umbrella span if you want:
 @traceable(name="setup_pipeline")
 def setup_pipeline(pdf_path: str):
+    # Parent setup span with nested child spans below.
     docs = load_pdf(pdf_path)
     splits = split_documents(docs)
     vs = build_vectorstore(splits)
@@ -59,9 +69,10 @@ prompt = ChatPromptTemplate.from_messages([
 ])
 
 def format_docs(docs):
+    # Join retrieved chunks into one context block for the QA prompt.
     return "\n\n".join(d.page_content for d in docs)
 
-# Build the index under traced setup
+# Build the retrieval index once before asking questions.
 vectorstore = setup_pipeline(PDF_PATH)
 retriever = vectorstore.as_retriever(search_type="similarity", search_kwargs={"k": 4})
 
@@ -78,6 +89,7 @@ q = input("\nQ: ").strip()
 
 # Give the visible run name + tags/metadata so it’s easy to find:
 config = {
+    # `run_name` helps filter this run quickly in LangSmith UI.
     "run_name": "pdf_rag_query"
 }
 

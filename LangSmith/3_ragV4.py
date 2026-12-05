@@ -1,3 +1,9 @@
+"""Production-style RAG example with persistent index caching.
+
+It avoids rebuilding FAISS on every run by hashing the PDF + chunking settings.
+If the same inputs are seen again, it reloads the saved index and answers faster.
+"""
+
 # pip install -U langchain langchain-openai langchain-community faiss-cpu pypdf python-dotenv langsmith
 
 import os
@@ -9,16 +15,18 @@ from dotenv import load_dotenv
 from langsmith import traceable
 
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
 
+os.environ["LANGCHAIN_PROJECT"] = "RAG Chatbot"
 load_dotenv()
 
 PDF_PATH = "islr.pdf"  # change to your file
+# Cached FAISS indexes are stored under this folder, one subfolder per config hash.
 INDEX_ROOT = Path(".indices")
 INDEX_ROOT.mkdir(exist_ok=True)
 
@@ -36,11 +44,13 @@ def split_documents(docs, chunk_size=1000, chunk_overlap=150):
 
 @traceable(name="build_vectorstore")
 def build_vectorstore(splits, embed_model_name: str):
+    # Embeddings define retrieval quality and must match when reloading indexes.
     emb = OpenAIEmbeddings(model=embed_model_name)
     return FAISS.from_documents(splits, emb)
 
 # ----------------- cache key / fingerprint -----------------
 def _file_fingerprint(path: str) -> dict:
+    # Hash file content + metadata so index cache invalidates when source changes.
     p = Path(path)
     h = hashlib.sha256()
     with p.open("rb") as f:
@@ -49,6 +59,7 @@ def _file_fingerprint(path: str) -> dict:
     return {"sha256": h.hexdigest(), "size": p.stat().st_size, "mtime": int(p.stat().st_mtime)}
 
 def _index_key(pdf_path: str, chunk_size: int, chunk_overlap: int, embed_model_name: str) -> str:
+    # Key captures all retrieval-relevant settings for deterministic cache folders.
     meta = {
         "pdf_fingerprint": _file_fingerprint(pdf_path),
         "chunk_size": chunk_size,
@@ -61,6 +72,7 @@ def _index_key(pdf_path: str, chunk_size: int, chunk_overlap: int, embed_model_n
 # ----------------- explicitly traced load/build runs -----------------
 @traceable(name="load_index", tags=["index"])
 def load_index_run(index_dir: Path, embed_model_name: str):
+    # `allow_dangerous_deserialization` is required by FAISS pickle-based metadata load.
     emb = OpenAIEmbeddings(model=embed_model_name)
     return FAISS.load_local(
         str(index_dir),
@@ -75,6 +87,7 @@ def build_index_run(pdf_path: str, index_dir: Path, chunk_size: int, chunk_overl
     vs = build_vectorstore(splits, embed_model_name)  # child
     index_dir.mkdir(parents=True, exist_ok=True)
     vs.save_local(str(index_dir))
+    # Save human-readable metadata so cache folders are easier to inspect manually.
     (index_dir / "meta.json").write_text(json.dumps({
         "pdf_path": os.path.abspath(pdf_path),
         "chunk_size": chunk_size,
@@ -91,6 +104,7 @@ def load_or_build_index(
     embed_model_name: str = "text-embedding-3-small",
     force_rebuild: bool = False,
 ):
+    # Reuse an existing index when compatible; otherwise build and persist a new one.
     key = _index_key(pdf_path, chunk_size, chunk_overlap, embed_model_name)
     index_dir = INDEX_ROOT / key
     cache_hit = index_dir.exists() and not force_rebuild
@@ -112,6 +126,7 @@ def format_docs(docs):
 
 @traceable(name="setup_pipeline", tags=["setup"])
 def setup_pipeline(pdf_path: str, chunk_size=1000, chunk_overlap=150, embed_model_name="text-embedding-3-small", force_rebuild=False):
+    # Central entry point used by query runs; can force index refresh if needed.
     return load_or_build_index(
         pdf_path=pdf_path,
         chunk_size=chunk_size,
@@ -129,6 +144,7 @@ def setup_pipeline_and_query(
     embed_model_name: str = "text-embedding-3-small",
     force_rebuild: bool = False,
 ):
+    # Setup returns either cached index (fast path) or freshly built index.
     vectorstore = setup_pipeline(pdf_path, chunk_size, chunk_overlap, embed_model_name, force_rebuild)
     retriever = vectorstore.as_retriever(search_type="similarity", search_kwargs={"k": 4})
 
