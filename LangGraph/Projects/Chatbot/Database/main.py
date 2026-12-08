@@ -9,10 +9,13 @@ permanent chat history.
 """
 
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, AIMessage
 import streamlit as st
-from langgraphBackend import chatbot
+from backend import chatbot, get_all_thread_ids
 import uuid
+import os
+
+os.environ["LANGCHAIN_PROJECT"] = "LangGraph RAG Chatbot"
 
 
 # Utility functions
@@ -51,7 +54,7 @@ if 'thread_id' not in st.session_state:
 
 # Track all conversation IDs created in this Streamlit session.
 if 'chat_threads' not in st.session_state:
-    st.session_state['chat_threads'] = []
+    st.session_state['chat_threads'] = get_all_thread_ids()
 
 # Ensure the active thread is available in the sidebar.
 add_thread(st.session_state['thread_id'])
@@ -103,14 +106,27 @@ if user_input:
 
     # The thread ID identifies the LangGraph conversation. Reusing it preserves
     # the same state across messages, while changing it starts a new thread.
-    CONFIG = {'configurable': {'thread_id': st.session_state['thread_id'] }}
+    CONFIG = {'configurable': {'thread_id': st.session_state['thread_id'] },
+              'metadata': { # This captures the thread information in LangSmith. The current version automatically captures this without specifying it manually.
+                  'thread_id': st.session_state['thread_id']
+              },
+              'run_name': "Chat Run" }
 
     # Stream the model response instead of waiting for the full answer. Each
     # event contains a message chunk and metadata; only the chunk text is shown.
     # write_stream returns the complete text after all chunks have been written.
     with st.chat_message("assistant"):
-        ai_message = st.write_stream(message_chunk.content for message_chunk, metadata in chatbot.stream({"messages": [HumanMessage(content=user_input)]}, config=CONFIG, stream_mode="messages"))
+        def ai_only_stream():
+            for message_chunk, metadata in chatbot.stream(
+                {"messages": [HumanMessage(content=user_input)]}, config=CONFIG, stream_mode="messages"):
+                if isinstance(message_chunk, AIMessage):
+                    yield message_chunk.content
+
+        ai_message = st.write_stream(ai_only_stream())
 
     # Save the fully assembled assistant response so it can be restored and
     # displayed on future Streamlit reruns.
     st.session_state['messages_history'].append({"role": "assistant", "content": ai_message})
+
+
+

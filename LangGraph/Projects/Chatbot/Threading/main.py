@@ -11,7 +11,7 @@ permanent chat history.
 
 from langchain_core.messages import HumanMessage
 import streamlit as st
-from langgraphBackendDatabase import chatbot, get_all_thread_ids
+from backend import chatbot
 import uuid
 
 
@@ -51,7 +51,7 @@ if 'thread_id' not in st.session_state:
 
 # Track all conversation IDs created in this Streamlit session.
 if 'chat_threads' not in st.session_state:
-    st.session_state['chat_threads'] = get_all_thread_ids()
+    st.session_state['chat_threads'] = []
 
 # Ensure the active thread is available in the sidebar.
 add_thread(st.session_state['thread_id'])
@@ -114,5 +114,3 @@ if user_input:
     # Save the fully assembled assistant response so it can be restored and
     # displayed on future Streamlit reruns.
     st.session_state['messages_history'].append({"role": "assistant", "content": ai_message})
-
-

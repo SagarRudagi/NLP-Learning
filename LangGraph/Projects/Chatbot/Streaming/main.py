@@ -1,6 +1,6 @@
 from langchain_core.messages import HumanMessage
 import streamlit as st
-from langgraphBackend import chatbot
+from backend import chatbot
 
 # The thread ID identifies the LangGraph conversation. Reusing it preserves
 # the same state across messages, while changing it starts a new thread.
