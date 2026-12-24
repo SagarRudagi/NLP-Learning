@@ -547,30 +547,3 @@ g.add_edge("reducer", END)
 app = g.compile()
 app
 
-# -----------------------------
-# 10) Runner
-# -----------------------------
-def run(topic: str, as_of: Optional[str] = None):
-    if as_of is None:
-        as_of = date.today().isoformat()
-
-    out = app.invoke(
-        {
-            "topic": topic,
-            "mode": "",
-            "needs_research": False,
-            "queries": [],
-            "evidence": [],
-            "plan": None,
-            "as_of": as_of,
-            "recency_days": 7,
-            "sections": [],
-            "merged_md": "",
-            "md_with_placeholders": "",
-            "image_specs": [],
-            "final": "",
-        }
-    )
-
-    return out
-run("Self Attention in Transformer Architecture")
