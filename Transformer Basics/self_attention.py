@@ -49,7 +49,7 @@ Dimensions of W_O -> number_of_heads * d_v x embedding_dim
 projected_delta_change = delta_change @ W_O -> to get delta_e to the same dimension as context vector (embedding matrix)
 Context vector -> E + delta_e -> Final vector with updated self-attention scores
 
-IMPORTANT: Always remember that the dimension of input embeddings matrix should be equal to the output delta_V which is added to context vector.
+IMPORTANT: Always remember that the dimension of input embeddings matrix should be equal to the output delta_e which is added to context vector.
 
 Multi Headed Attention
 
@@ -126,13 +126,7 @@ print("Embedding matrix after attention:", embedding_matrix_attention)
 
 """
 # Cross Attention - Happens in decoder section
-This is basically used while comparing two different sequences where the attention mechanism 
-allows one sequence (the query) to attend to another sequence (the key-value pairs). So the final output from come 
-from the encoder and the input of the decoder comes from the decoder. The decoder has its own Q,K,V matrices.
-The output of the encoder is multiplied with the key and value weight matrices to form the K and V vectors. 
-The input of decoder is multiplied with the query weight matrix to form the Q vector. Then the query of decoder is 
-multiplied with the key vectors from the encoder to compute the attention scores. The resulting attention weights 
-are then multiplied with the value vectors from the encoder to produce the final output.
+This is basically used while comparing two different sequences where the attention mechanism allows one sequence (the query) to attend to another sequence (the key-value pairs). So the final output from come from the encoder and the input of the decoder comes from the decoder. The decoder has its own Q,K,V matrices. The output of the encoder is multiplied with the key and value weight matrices to form the K and V vectors. The input of decoder is multiplied with the query weight matrix to form the Q vector. Then the query of decoder is multiplied with the key vectors from the encoder to compute the attention scores. The resulting attention weights are then multiplied with the value vectors from the encoder to produce the final output.
 
 
 
